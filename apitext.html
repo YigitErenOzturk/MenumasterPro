@@ -1,0 +1,162 @@
+MenuMaster - API Dokümantasyonu
+Bu doküman, MenuMaster uygulamasının backend (sunucu) tarafı için gerekli olan tüm API endpoint'lerini, veri modellerini ve beklenen istek/cevap formatlarını tanımlar.
+
+1. Veri Modelleri (Data Models)
+Uygulamada kullanılacak temel veri yapıları aşağıda gösterilmiştir.
+
+User (Kullanıcı)
+{
+  "id": "user_123",
+  "name": "Ali Yılmaz",
+  "email": "ali@example.com",
+  "password": "hashed_password_string",
+  "registeredAt": "2025-10-10T12:00:00Z",
+  "status": "Active" // "Active" veya "Banned"
+}
+
+Restaurant
+{
+  "id": "rest_abc",
+  "name": "Lezzetli Köşe",
+  "ownerId": "user_456",
+  "address": "İstiklal Cd. No: 1, Beyoğlu, İstanbul",
+  "city": "İstanbul",
+  "cuisine": "Türk Mutfağı, Kebap",
+  "phone": "+90 212 123 45 67",
+  "imageUrl": "[https://example.com/image.jpg](https://example.com/image.jpg)",
+  "registeredAt": "2025-09-15T14:00:00Z",
+  "status": "Active" // "Active" veya "Banned"
+}
+
+Reservation (Rezervasyon)
+{
+  "id": "resv_789",
+  "userId": "user_123",
+  "restaurantId": "rest_abc",
+  "date": "2025-11-20",
+  "time": "19:30",
+  "people": 4,
+  "status": "Pending" // "Pending", "Confirmed", "Declined"
+}
+
+Review (Yorum)
+{
+  "id": "rev_xyz",
+  "userId": "user_123",
+  "restaurantId": "rest_abc",
+  "rating": 5, // 1-5 arası tam sayı
+  "comment": "Yemekler harikaydı, servis çok hızlıydı.",
+  "createdAt": "2025-11-21T20:00:00Z"
+}
+
+Menu Item (Menü Öğesi)
+{
+  "id": "item_101",
+  "restaurantId": "rest_abc",
+  "name": "Adana Kebap",
+  "description": "Acılı, zırh kıyması ile hazırlanmıştır.",
+  "price": "150.00"
+}
+
+Ticket (Destek Talebi)
+{
+  "id": "tkt_111",
+  "userId": "user_123",
+  "subject": "Rezervasyonumla ilgili sorun",
+  "status": "Open", // "Open" veya "Closed"
+  "createdAt": "2025-10-10T10:00:00Z",
+  "lastUpdate": "2025-10-10T11:30:00Z",
+  "messages": [
+    {
+      "sender": "user", // "user" veya "admin"
+      "text": "Merhaba, rezervasyonumu iptal edemiyorum.",
+      "timestamp": "2025-10-10T10:00:00Z"
+    }
+  ]
+}
+
+Activity Log (Aktivite Kaydı)
+{
+  "id": "log_123",
+  "timestamp": "2025-10-10T12:00:00Z",
+  "level": "WARN", // "INFO", "SUCCESS", "WARN", "ERROR"
+  "message": "Admin banned user ali@example.com."
+}
+
+2. API Endpoints
+Tüm istekler ve cevaplar JSON formatında olmalıdır. Başarılı olmayan istekler uygun HTTP durum kodları (400, 401, 403, 404, 500) ve açıklayıcı bir hata mesajı ile dönmelidir.
+
+2.1. Authentication (Giriş/Kayıt)
+POST /auth/register/user: Yeni bir kullanıcı kaydeder.
+
+POST /auth/register/restaurant: Yeni bir restoran sahibi ve restoran kaydeder.
+
+POST /auth/login/user: Kullanıcı girişi yapar ve bir JWT (token) döner.
+
+POST /auth/login/restaurant: Restoran sahibi girişi yapar ve bir JWT (token) döner.
+
+POST /auth/login/admin: Yönetici girişi yapar ve bir JWT (token) döner.
+
+2.2. Public Endpoints (Herkesin Erişebileceği)
+GET /restaurants: Tüm aktif restoranları listeler.
+
+Query Parametreleri: ?city=İstanbul, ?cuisine=Kebap
+
+GET /restaurants/:id: Belirli bir restoranın detaylı bilgilerini (adres, menü, yorumlar vb.) getirir.
+
+2.3. User Endpoints (Kullanıcı Girişi Gerekli)
+GET /user/reservations: Giriş yapmış kullanıcının tüm rezervasyonlarını listeler.
+
+GET /user/reviews: Giriş yapmış kullanıcının tüm yorumlarını listeler.
+
+POST /restaurants/:id/reserve: Belirli bir restorana yeni rezervasyon yapar.
+
+POST /tickets: Yeni bir destek talebi oluşturur.
+
+GET /tickets/:id: Kullanıcının kendi destek talebini ve mesajlarını görüntüler.
+
+POST /tickets/:id/reply: Mevcut bir destek talebine yeni mesaj ekler.
+
+2.4. Restaurant Endpoints (Restoran Sahibi Girişi Gerekli)
+GET /restaurant/reservations: Restoranın tüm rezervasyonlarını listeler.
+
+PUT /restaurant/reservations/:id: Bir rezervasyonun durumunu günceller (Confirm/Decline).
+
+GET /restaurant/menu: Restoranın menüsünü listeler.
+
+POST /restaurant/menu: Menüye yeni bir öğe ekler.
+
+PUT /restaurant/menu/:itemId: Menüdeki bir öğeyi günceller.
+
+DELETE /restaurant/menu/:itemId: Menüden bir öğeyi siler.
+
+GET /restaurant/reviews: Restorana yapılan tüm yorumları listeler.
+
+GET /restaurant/settings: Restoran ayarlarını getirir.
+
+PUT /restaurant/settings: Restoran ayarlarını günceller.
+
+2.5. Admin Endpoints (Yönetici Girişi Gerekli)
+GET /admin/reservations: Sistemdeki tüm rezervasyonları listeler.
+
+GET /admin/reviews: Sistemdeki tüm yorumları listeler.
+
+DELETE /admin/reviews/:id: Belirli bir yorumu sistemden siler.
+
+GET /admin/users: Sistemdeki tüm kullanıcıları listeler.
+
+PUT /admin/users/:id/status: Bir kullanıcının durumunu günceller (Ban/Unban).
+
+GET /admin/restaurants: Sistemdeki tüm restoranları listeler.
+
+PUT /admin/restaurants/:id/status: Bir restoranın durumunu günceller (Ban/Unban).
+
+GET /admin/tickets: Sistemdeki tüm destek taleplerini listeler.
+
+GET /admin/tickets/:id: Belirli bir destek talebini ve mesajlarını görüntüler.
+
+POST /admin/tickets/:id/reply: Bir destek talebine yönetici olarak cevap yazar.
+
+PUT /admin/tickets/:id/status: Bir talebin durumunu günceller (Open/Closed).
+
+GET /admin/logs: Sistemdeki tüm aktivite kayıtlarını listeler.
